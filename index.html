@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alloy Wheels Co. — Premium Alloy Wheels</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ── Login overlay ── */
+    #login-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+      z-index: 400; display: flex; align-items: center; justify-content: center;
+    }
+    .login-card { animation: slideUp 0.3s ease; min-width: 340px; max-width: 400px; width: 90%; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity:0; } to { transform: translateY(0); opacity:1; } }
+
+    /* ── Tab switcher ── */
+    .auth-tabs {
+      display: flex; border-bottom: 1.5px solid var(--border); margin-bottom: 20px;
+    }
+    .auth-tab {
+      flex: 1; padding: 10px; font-size: 13px; font-weight: 600;
+      text-align: center; cursor: pointer; color: var(--gray-400);
+      border-bottom: 2.5px solid transparent; margin-bottom: -1.5px;
+      transition: all 0.2s;
+    }
+    .auth-tab.active { color: var(--black); border-bottom-color: var(--black); }
+
+    /* ── Auth panels ── */
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+
+    /* ── Form fields ── */
+    .auth-field {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+      border-radius: 6px; font-size: 13px; margin-bottom: 10px;
+      outline: none; transition: border-color 0.2s; box-sizing: border-box;
+      background: var(--gray-100);
+    }
+    .auth-field:focus { border-color: var(--black); background: white; }
+
+    .auth-btn {
+      width: 100%; padding: 11px; background: var(--black); color: white;
+      border: none; border-radius: 6px; font-size: 13px; font-weight: 700;
+      cursor: pointer; margin-top: 4px; transition: opacity 0.2s;
+    }
+    .auth-btn:hover { opacity: 0.85; }
+    .auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Divider & Google btn ── */
+    .or-divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 16px 0; color: var(--gray-400); font-size: 12px;
+    }
+    .or-divider::before, .or-divider::after { content:''; flex:1; height:1px; background: var(--border); }
+
+    /* ── Forgot password link ── */
+    .forgot-link {
+      text-align: right; font-size: 11px; color: var(--gray-400);
+      cursor: pointer; margin-top: -6px; margin-bottom: 10px;
+      display: block;
+    }
+    .forgot-link:hover { color: var(--black); text-decoration: underline; }
+
+    /* ── Auth error msg ── */
+    .auth-error {
+      background: #fff0f0; border: 1px solid #fcc; color: #c0392b;
+      font-size: 12px; padding: 8px 10px; border-radius: 5px;
+      margin-bottom: 10px; display: none;
+    }
+    .auth-error.show { display: block; }
+
+    /* ── Auth success msg ── */
+    .auth-success {
+      background: #f0fff4; border: 1px solid #9ae6b4; color: #276749;
+      font-size: 12px; padding: 8px 10px; border-radius: 5px;
+      margin-bottom: 10px; display: none;
+    }
+    .auth-success.show { display: block; }
+
+    /* ── Page layout ── */
+    /* ── User avatar dropdown ── */
+    .user-menu { position: relative; cursor: pointer; user-select: none; }
+    .user-menu-trigger {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 8px 4px 4px; border-radius: 24px;
+      border: 1.5px solid var(--border); background: white;
+      transition: box-shadow 0.2s;
+    }
+    .user-menu-trigger:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    .user-menu-trigger .chevron {
+      font-size: 10px; color: var(--gray-400); transition: transform 0.2s;
+    }
+    .user-menu.open .chevron { transform: rotate(180deg); }
+
+    .user-dropdown {
+      display: none; position: absolute; top: calc(100% + 8px); right: 0;
+      background: white; border: 1.5px solid var(--border); border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.13); min-width: 200px; z-index: 300;
+      overflow: hidden; animation: dropDown 0.15s ease;
+    }
+    @keyframes dropDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+    .user-menu.open .user-dropdown { display: block; }
+
+    .dropdown-header {
+      padding: 14px 16px 10px; border-bottom: 1px solid var(--border);
+    }
+    .dropdown-header .d-name  { font-size: 13px; font-weight: 700; color: var(--black); }
+    .dropdown-header .d-email { font-size: 11px; color: var(--gray-400); margin-top: 2px; word-break: break-all; }
+
+    .dropdown-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 16px; font-size: 13px; color: var(--black);
+      cursor: pointer; transition: background 0.15s; text-decoration: none;
+    }
+    .dropdown-item:hover { background: var(--gray-100); }
+    .dropdown-item.danger { color: #c0392b; }
+    .dropdown-item.danger:hover { background: #fff0f0; }
+    .dropdown-item .di-icon { font-size: 15px; width: 18px; text-align: center; }
+
+    .brand-hero {
+      background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+      color: white; padding: 60px 24px; text-align: center;
+    }
+    .brand-hero h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    .brand-hero p  { color: #888; font-size: 15px; }
+
+    .category-strip {
+      display: flex; gap: 8px; overflow-x: auto;
+      padding: 16px 24px; background: var(--gray-100);
+      border-bottom: 1px solid var(--border);
+    }
+    .category-chip {
+      flex-shrink: 0; padding: 6px 16px; border: 1.5px solid var(--border);
+      border-radius: 20px; font-size: 12px; font-weight: 600;
+      background: white; cursor: pointer; transition: all 0.2s;
+    }
+    .category-chip:hover, .category-chip.active {
+      background: var(--black); color: white; border-color: var(--black);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     LOGIN / REGISTER OVERLAY
+══════════════════════════════════════════ -->
+<div id="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">ALLOY <span>WHEELS</span> CO.</div>
+    <p class="login-subtitle">Premium alloy wheels for every drive</p>
+
+    <!-- Tab switcher -->
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-signin" onclick="switchTab('signin')">Sign In</div>
+      <div class="auth-tab"        id="tab-signup" onclick="switchTab('signup')">Create Account</div>
+    </div>
+
+    <!-- ── SIGN IN PANEL ── -->
+    <div class="auth-panel active" id="panel-signin">
+      <div class="auth-error"   id="signin-error"></div>
+      <div class="auth-success" id="signin-success"></div>
+
+      <input class="auth-field" id="signin-email"    type="email"    placeholder="Email address" autocomplete="email">
+      <input class="auth-field" id="signin-password" type="password" placeholder="Password"      autocomplete="current-password">
+      <span  class="forgot-link" id="forgot-link">Forgot password?</span>
+
+      <button class="auth-btn" id="signin-btn">Sign In</button>
+
+      <div class="or-divider">or</div>
+
+      <button class="google-btn" id="google-login-btn">
+        <svg class="google-icon" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Continue with Google
+      </button>
+    </div>
+
+    <!-- ── SIGN UP PANEL ── -->
+    <div class="auth-panel" id="panel-signup">
+      <div class="auth-error"   id="signup-error"></div>
+      <div class="auth-success" id="signup-success"></div>
+
+      <input class="auth-field" id="signup-name"     type="text"     placeholder="Full name"      autocomplete="name">
+      <input class="auth-field" id="signup-email"    type="email"    placeholder="Email address"  autocomplete="email">
+      <input class="auth-field" id="signup-password" type="password" placeholder="Password (min 6 chars)" autocomplete="new-password">
+      <input class="auth-field" id="signup-confirm"  type="password" placeholder="Confirm password"       autocomplete="new-password">
+
+      <button class="auth-btn" id="signup-btn">Create Account</button>
+
+      <div class="or-divider">or</div>
+
+      <button class="google-btn" id="google-signup-btn">
+        <svg class="google-icon" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Sign Up with Google
+      </button>
+    </div>
+
+  </div>
+</div><!-- /login-overlay -->
+
+
+<!-- ═══════════════════════════════════════
+     HEADER
+══════════════════════════════════════════ -->
+<header>
+  <div class="logo">ALLOY <span>WHEELS</span></div>
+  <nav>
+    <a href="index.html" class="active">Shop</a>
+    <a href="pages/history.html">My Orders</a>
+  </nav>
+  <div class="nav-right">
+    <button class="cart-btn" id="open-cart">🛒 <span id="cart-count">0</span></button>
+
+    <!-- User avatar + dropdown (hidden until logged in) -->
+    <div class="user-menu" id="user-menu" style="display:none">
+      <div class="user-menu-trigger" id="user-menu-trigger">
+        <img class="user-avatar" id="user-avatar" src="" alt="">
+        <span class="user-name" id="user-name"></span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="user-dropdown" id="user-dropdown">
+        <div class="dropdown-header">
+          <div class="d-name"  id="dd-name"></div>
+          <div class="d-email" id="dd-email"></div>
+        </div>
+        <a href="pages/history.html" class="dropdown-item">
+          <span class="di-icon">📦</span> My Orders
+        </a>
+        <a href="pages/admin.html" id="admin-link" class="dropdown-item" style="display:none">
+          <span class="di-icon">⚙️</span> Admin Panel
+        </a>
+        <div class="dropdown-item danger" id="logout-btn">
+          <span class="di-icon">🚪</span> Logout
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-text">
+    <h1>Upgrade Your Ride With <span>Premium Alloy</span> Wheels</h1>
+    <p>Explore our collection of high-performance alloy wheels for cars, SUVs, and more.</p>
+    <div class="hero-btns">
+      <button class="btn-accent" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop Now</button>
+    </div>
+  </div>
+  <img class="hero-img" src="https://placehold.co/260x260/111111/c0392b?text=Alloy+Wheel" alt="Alloy Wheel">
+</div>
+
+<!-- CATEGORY STRIP -->
+<div class="category-strip" id="category-strip">
+  <div class="category-chip active" onclick="filterCategory(this, '')">All</div>
+  <div class="category-chip" onclick="filterCategory(this, 'Sport')">Sport</div>
+  <div class="category-chip" onclick="filterCategory(this, 'Classic')">Classic</div>
+  <div class="category-chip" onclick="filterCategory(this, 'Off-Road')">Off-Road</div>
+  <div class="category-chip" onclick="filterCategory(this, 'Luxury')">Luxury</div>
+  <div class="category-chip" onclick="filterCategory(this, 'Racing')">Racing</div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="Search wheels by name, size, brand...">
+  </div>
+  <select class="filter-select" id="sort-select">
+    <option value="">Sort By</option>
+    <option value="price-asc">Price: Low to High</option>
+    <option value="price-desc">Price: High to Low</option>
+    <option value="name">Name A–Z</option>
+  </select>
+  <select class="filter-select" id="size-filter">
+    <option value="">All Sizes</option>
+    <option value='15"'>15"</option>
+    <option value='16"'>16"</option>
+    <option value='17"'>17"</option>
+    <option value='18"'>18"</option>
+    <option value='19"'>19"</option>
+    <option value='20"'>20"</option>
+  </select>
+  <span class="results-count" id="results-count"></span>
+</div>
+
+<!-- PRODUCTS -->
+<div class="section" id="products-section">
+  <div class="product-grid" id="product-grid">
+    <div class="empty-state" style="grid-column:1/-1">
+      <span class="empty-icon">⏳</span>
+      <p>Loading products...</p>
+    </div>
+  </div>
+</div>
+
+<!-- CART OVERLAY -->
+<div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
+
+<!-- CART DRAWER -->
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-header">
+    <h3>Your Cart</h3>
+    <button class="cart-close" onclick="closeCart()">✕</button>
+  </div>
+  <div id="cart-items"><div class="empty-state"><p>Cart is empty</p></div></div>
+  <div class="cart-footer">
+    <div class="cart-total">
+      <span>Total</span>
+      <span id="cart-total-amount">₹0</span>
+    </div>
+    <button class="checkout-btn" onclick="startCheckout()">Proceed to Checkout</button>
+  </div>
+</div>
+
+<!-- Firebase & Libraries -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script src="js/firebase-config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/payment.js"></script>
+
+<script>
+  /* ═══════════════════════════════════════════
+     AUTH UI — Tab switching & form logic
+  ════════════════════════════════════════════ */
+
+  function switchTab(tab) {
+    document.querySelectorAll(".auth-tab, .auth-panel").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-"   + tab).classList.add("active");
+    document.getElementById("panel-" + tab).classList.add("active");
+  }
+
+  function showAuthMsg(id, msg, isError = true) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = (isError ? "auth-error" : "auth-success") + " show";
+  }
+  function clearAuthMsg(...ids) {
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = ""; el.classList.remove("show"); }
+    });
+  }
+
+  /* ── Sign In ── */
+  document.getElementById("signin-btn").addEventListener("click", async () => {
+    clearAuthMsg("signin-error", "signin-success");
+    const email    = document.getElementById("signin-email").value.trim();
+    const password = document.getElementById("signin-password").value;
+
+    if (!email || !password) { showAuthMsg("signin-error", "Please enter email and password."); return; }
+
+    const btn = document.getElementById("signin-btn");
+    btn.disabled = true; btn.textContent = "Signing in…";
+    try {
+      await Auth.loginWithEmail(email, password);
+      // onLogin callback hides the overlay automatically
+    } catch (e) {
+      showAuthMsg("signin-error", friendlyAuthError(e.code));
+    } finally {
+      btn.disabled = false; btn.textContent = "Sign In";
+    }
+  });
+
+  /* Enter key on sign-in fields */
+  ["signin-email","signin-password"].forEach(id => {
+    document.getElementById(id).addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("signin-btn").click();
+    });
+  });
+
+  /* ── Forgot Password ── */
+  document.getElementById("forgot-link").addEventListener("click", async () => {
+    const email = document.getElementById("signin-email").value.trim();
+    if (!email) { showAuthMsg("signin-error", "Enter your email address first, then click Forgot password."); return; }
+    try {
+      await Auth.sendPasswordReset(email);
+      showAuthMsg("signin-error", `Reset link sent to ${email}. Check your inbox.`, false);
+    } catch (e) {
+      showAuthMsg("signin-error", friendlyAuthError(e.code));
+    }
+  });
+
+  /* ── Sign Up ── */
+  document.getElementById("signup-btn").addEventListener("click", async () => {
+    clearAuthMsg("signup-error", "signup-success");
+    const name     = document.getElementById("signup-name").value.trim();
+    const email    = document.getElementById("signup-email").value.trim();
+    const password = document.getElementById("signup-password").value;
+    const confirm  = document.getElementById("signup-confirm").value;
+
+    if (!name)                    { showAuthMsg("signup-error", "Please enter your name."); return; }
+    if (!email)                   { showAuthMsg("signup-error", "Please enter your email."); return; }
+    if (password.length < 6)      { showAuthMsg("signup-error", "Password must be at least 6 characters."); return; }
+    if (password !== confirm)     { showAuthMsg("signup-error", "Passwords do not match."); return; }
+
+    const btn = document.getElementById("signup-btn");
+    btn.disabled = true; btn.textContent = "Creating account…";
+    try {
+      await Auth.registerWithEmail(email, password, name);
+      // onLogin fires automatically — overlay will hide
+    } catch (e) {
+      showAuthMsg("signup-error", friendlyAuthError(e.code));
+    } finally {
+      btn.disabled = false; btn.textContent = "Create Account";
+    }
+  });
+
+  /* ── Google buttons ── */
+  async function googleLogin() {
+    try { await Auth.loginWithGoogle(); }
+    catch (e) { showToast("Google login failed: " + e.message, "error"); }
+  }
+  document.getElementById("google-login-btn").addEventListener("click", googleLogin);
+  document.getElementById("google-signup-btn").addEventListener("click", googleLogin);
+
+  /* ── Friendly Firebase error messages ── */
+  function friendlyAuthError(code) {
+    const map = {
+      "auth/invalid-email":            "Invalid email address.",
+      "auth/user-not-found":           "No account found with this email.",
+      "auth/wrong-password":           "Incorrect password. Try again.",
+      "auth/email-already-in-use":     "An account with this email already exists. Try signing in.",
+      "auth/weak-password":            "Password is too weak. Use at least 6 characters.",
+      "auth/too-many-requests":        "Too many attempts. Please try again later.",
+      "auth/network-request-failed":   "Network error. Check your internet connection.",
+      "auth/popup-closed-by-user":     "Google sign-in was cancelled.",
+      "auth/invalid-credential":       "Incorrect email or password.",
+    };
+    return map[code] || "Something went wrong. Please try again.";
+  }
+
+
+  /* ═══════════════════════════════════════════
+     AUTH CALLBACKS
+  ════════════════════════════════════════════ */
+  Auth.onLogin = async (user, userData) => {
+    document.getElementById("login-overlay").style.display = "none";
+    document.getElementById("user-menu").style.display = "flex";
+
+    // Avatar — use photo or letter-avatar fallback
+    const initials = (user.displayName || user.email || "U")[0].toUpperCase();
+    document.getElementById("user-avatar").src =
+      user.photoURL || `https://placehold.co/32x32/111/fff?text=${encodeURIComponent(initials)}`;
+
+    // Short first name in trigger
+    const shortName = (user.displayName || user.email)?.split(" ")[0];
+    document.getElementById("user-name").textContent = shortName;
+
+    // Dropdown header — full name + email
+    document.getElementById("dd-name").textContent  = user.displayName || shortName;
+    document.getElementById("dd-email").textContent = user.email || "";
+
+    // Admin link inside dropdown
+    if (Auth.isAdmin()) document.getElementById("admin-link").style.display = "flex";
+
+    await Cart.load(user.uid);
+    await loadProducts();
+  };
+
+  Auth.onLogout = () => {
+    document.getElementById("login-overlay").style.display = "flex";
+    document.getElementById("user-menu").style.display = "none";
+    document.getElementById("user-menu").classList.remove("open");
+    document.getElementById("admin-link").style.display = "none";
+    Cart.clear();
+  };
+
+  Auth.init();
+
+  /* ── Dropdown toggle ── */
+  document.getElementById("user-menu-trigger").addEventListener("click", (e) => {
+    e.stopPropagation();
+    document.getElementById("user-menu").classList.toggle("open");
+  });
+  // Close dropdown when clicking outside
+  document.addEventListener("click", () => {
+    document.getElementById("user-menu").classList.remove("open");
+  });
+  document.getElementById("user-dropdown").addEventListener("click", (e) => {
+    e.stopPropagation(); // keep open while clicking inside dropdown
+  });
+
+  /* ── Logout inside dropdown ── */
+  document.getElementById("logout-btn").addEventListener("click", async () => {
+    document.getElementById("user-menu").classList.remove("open");
+    await Auth.logout();
+    showToast("Logged out");
+  });
+
+
+  /* ═══════════════════════════════════════════
+     CART
+  ════════════════════════════════════════════ */
+  document.getElementById("open-cart").addEventListener("click", openCart);
+
+  function openCart() {
+    document.getElementById("cart-overlay").classList.add("open");
+    document.getElementById("cart-drawer").classList.add("open");
+  }
+  function closeCart() {
+    document.getElementById("cart-overlay").classList.remove("open");
+    document.getElementById("cart-drawer").classList.remove("open");
+  }
+
+
+  /* ═══════════════════════════════════════════
+     PRODUCTS
+  ════════════════════════════════════════════ */
+  let allProducts      = [];
+  let filteredProducts = [];
+  let activeCategory   = "";
+
+  async function loadProducts() {
+    showLoader(true);
+    try {
+      const snap = await db.collection("products").get();
+      allProducts = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(p => !p.deleted);
+      applyFilters();
+    } catch(e) {
+      showToast("Failed to load products", "error");
+      console.error(e);
+    } finally {
+      showLoader(false);
+    }
+  }
+
+  function filterCategory(el, cat) {
+    document.querySelectorAll(".category-chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    activeCategory = cat;
+    applyFilters();
+  }
+
+  function applyFilters() {
+    let results    = [...allProducts];
+    const search   = document.getElementById("search-input").value.toLowerCase().trim();
+    const sort     = document.getElementById("sort-select").value;
+    const sizeFilt = document.getElementById("size-filter").value;
+
+    if (activeCategory) results = results.filter(p => p.category === activeCategory);
+    if (sizeFilt)       results = results.filter(p => p.size === sizeFilt);
+    if (search)         results = results.filter(p =>
+      p.name?.toLowerCase().includes(search) ||
+      p.brand?.toLowerCase().includes(search) ||
+      p.size?.toLowerCase().includes(search)  ||
+      p.boltPattern?.toLowerCase().includes(search)
+    );
+
+    if (sort === "price-asc")  results.sort((a,b) => a.price - b.price);
+    else if (sort === "price-desc") results.sort((a,b) => b.price - a.price);
+    else if (sort === "name")  results.sort((a,b) => a.name?.localeCompare(b.name));
+
+    filteredProducts = results;
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const grid = document.getElementById("product-grid");
+    document.getElementById("results-count").textContent =
+      `${filteredProducts.length} product${filteredProducts.length !== 1 ? "s" : ""}`;
+
+    if (filteredProducts.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><span class="empty-icon">🔍</span><p>No products found</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = filteredProducts.map(p => `
+      <div class="product-card">
+        <div class="product-img-wrap">
+          <img src="${p.image || 'https://placehold.co/300x300?text=Wheel'}" alt="${p.name}"
+               onerror="this.src='https://placehold.co/300x300/f5f5f5/999?text=Wheel'">
+        </div>
+        <div class="product-info">
+          <div class="product-name">${p.name}</div>
+          <div class="product-meta">${p.brand||''} · ${p.size||''} · ${p.boltPattern||''}</div>
+          <div class="product-price">₹${Number(p.price).toLocaleString()}</div>
+          <div class="product-actions">
+            ${p.stock > 0
+              ? `<button class="add-cart-btn" onclick="addToCart('${p.id}')">Add to Cart</button>`
+              : `<span class="out-of-stock">Out of Stock</span>`
+            }
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function addToCart(productId) {
+    if (!Auth.isLoggedIn()) { showToast("Please login first", "error"); return; }
+    const product = allProducts.find(p => p.id === productId);
+    if (!product) return;
+    await Cart.addItem(Auth.currentUser.uid, product, 1);
+    openCart();
+  }
+
+  async function startCheckout() {
+    if (!Auth.isLoggedIn()) { showToast("Please login", "error"); return; }
+    if (Cart.items.length === 0) { showToast("Your cart is empty", "error"); return; }
+
+    const tax   = Math.round(Cart.getTotal() * 0.18);
+    const total = Cart.getTotal() + tax;
+
+    try {
+      const paymentResult = await Payment.processPayment({ total, items: Cart.items });
+
+      const orderData = {
+        items: Cart.items, subtotal: Cart.getTotal(), tax, total,
+        transactionId: paymentResult.transactionId,
+        paymentMethod: paymentResult.method,
+        last4: paymentResult.last4,
+        status: "completed"
+      };
+
+      const order = await FirestoreAPI.createOrder(Auth.currentUser.uid, orderData);
+      const bill  = Payment.generateBill({ ...order, id: order.id, items: Cart.items }, paymentResult);
+
+      await db.collection("orders").doc(order.id).update({ bill });
+      await FirestoreAPI.updateCart(Auth.currentUser.uid, []);
+      Cart.clear();
+      closeCart();
+      showOrderSuccess(bill);
+    } catch(e) {
+      console.error("Checkout error", e);
+      showToast("Checkout failed: " + e.message, "error");
+    }
+  }
+
+  function showOrderSuccess(bill) {
+    const modal = document.createElement("div");
+    modal.className = "modal-overlay";
+    modal.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h2>✅ Order Confirmed!</h2>
+          <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✕</button>
+        </div>
+        <div class="modal-body" style="text-align:center">
+          <p style="font-size:15px;margin-bottom:12px">Thank you for your purchase!</p>
+          <div style="background:var(--gray-100);padding:12px;border-radius:4px;text-align:left;font-size:13px;margin-bottom:16px">
+            <div><strong>Bill ID:</strong> ${bill.billId}</div>
+            <div><strong>Transaction:</strong> ${bill.transactionId}</div>
+            <div><strong>Total Paid:</strong> ₹${bill.total.toLocaleString()}</div>
+            <div><strong>Date:</strong> ${bill.date}</div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center">
+            <button class="btn-primary" onclick="printBill(${JSON.stringify(bill).replace(/"/g,'&quot;')});this.closest('.modal-overlay').remove()">🖨️ Print Bill</button>
+            <a href="pages/history.html" class="btn-outline">View Orders</a>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  /* ── Search & filters ── */
+  const debouncedFilter = debounce(applyFilters, 300);
+  document.getElementById("search-input").addEventListener("input", debouncedFilter);
+  document.getElementById("sort-select").addEventListener("change", applyFilters);
+  document.getElementById("size-filter").addEventListener("change", applyFilters);
+
+  /* ── Seed helper (run in console on first admin login) ── */
+  async function seedProductsIfEmpty() {
+    const snap = await db.collection("products").limit(1).get();
+    if (!snap.empty) return;
+    const samples = [
+      { name:"Vortex Sport R18",    brand:"BBS",     category:"Sport",    size:'18"', boltPattern:"5x114.3", price:14999, stock:20, image:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80",  deleted:false },
+      { name:"Titan Classic C17",   brand:"OZ Racing",category:"Classic",  size:'17"', boltPattern:"4x100",   price:9999,  stock:15, image:"https://images.unsplash.com/photo-1546614042-7df3c24c9e5d?w=400&q=80",  deleted:false },
+      { name:"Apex Off-Road X20",   brand:"Method",  category:"Off-Road", size:'20"', boltPattern:"6x139.7", price:22999, stock:8,  image:"https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=400&q=80",  deleted:false },
+      { name:"Prestige Luxury L19", brand:"HRE",     category:"Luxury",   size:'19"', boltPattern:"5x120",   price:32999, stock:5,  image:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=400&q=80",  deleted:false },
+      { name:"Track Master R15",    brand:"Enkei",   category:"Racing",   size:'15"', boltPattern:"4x108",   price:7499,  stock:25, image:"https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=400&q=80",  deleted:false },
+      { name:"Shadow Sport S16",    brand:"Rays",    category:"Sport",    size:'16"', boltPattern:"5x100",   price:10499, stock:18, image:"https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=400&q=80",  deleted:false },
+      { name:"Chrome Classic C18",  brand:"Weld",    category:"Classic",  size:'18"', boltPattern:"5x114.3", price:17999, stock:12, image:"https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=400&q=80",  deleted:false },
+      { name:"Storm Racing SR17",   brand:"Sparco",  category:"Racing",   size:'17"', boltPattern:"4x100",   price:12999, stock:0,  image:"https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?w=400&q=80",  deleted:false },
+    ];
+    const batch = db.batch();
+    samples.forEach(s => {
+      const ref = db.collection("products").doc();
+      batch.set(ref, { ...s, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    });
+    await batch.commit();
+    console.log("Seeded sample products");
+  }
+</script>
+
+</body>
+</html>
